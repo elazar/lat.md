@@ -476,6 +476,54 @@ describe('lat init embedding setup', () => {
     );
   });
 
+  // @lat: [[tests/init#Agent setup#OMP support]]
+  it('installs OMP extension and skill when OMP is selected', async () => {
+    createLatDir();
+    setInteractive(true);
+    vi.mocked(checklistMenu).mockResolvedValue(['claude', 'omp']);
+    selectMenu.mockResolvedValue('global');
+    expect(
+      spawnSync('git', ['-c', 'init.templateDir=', 'init', '-q'], { cwd: root })
+        .status,
+    ).toBe(0);
+    await initCmd(root);
+    const extension = readFileSync(
+      join(root, '.omp/extensions/lat.ts'),
+      'utf8',
+    );
+    expect(extension).toContain('lat_search');
+    expect(extension).toContain('lat_section');
+    expect(extension).toContain('lat_locate');
+    expect(extension).toContain('lat_check');
+    expect(extension).toContain('lat_refs');
+    expect(extension).toContain('lat_expand');
+    expect(extension).toContain('before_agent_start');
+    expect(extension).toContain('agent_end');
+    expect(existsSync(join(root, '.omp/skills/lat-md/SKILL.md'))).toBe(true);
+    expect(readFileSync(join(root, '.gitignore'), 'utf8')).toContain('.omp');
+  });
+  // @lat: [[tests/init#Agent setup#OMP stable template]]
+  it('installs OMP extension without crashing when commit-hooks experiment is enabled', async () => {
+    createLatDir();
+    writeExperiments(root, { 'commit-hooks': true });
+    setInteractive(true);
+    vi.mocked(checklistMenu)
+      .mockResolvedValueOnce(['commit-hooks'])
+      .mockResolvedValueOnce(['claude', 'omp']);
+    selectMenu.mockResolvedValue('global');
+    expect(
+      spawnSync('git', ['-c', 'init.templateDir=', 'init', '-q'], { cwd: root })
+        .status,
+    ).toBe(0);
+    // Before the fix, readOmpExtensionTemplate read templates/experimental/omp-extension.ts
+    // when commit-hooks was enabled, which does not exist and threw ENOENT.
+    await expect(initCmd(root, { experimental: true })).resolves.toBeUndefined();
+    expect(existsSync(join(root, '.omp/extensions/lat.ts'))).toBe(true);
+    expect(
+      readFileSync(join(root, '.gitignore'), 'utf8'),
+    ).toContain('.omp');
+  });
+
   // @lat: [[tests/init#Experiment selection requires confirmation]]
   it('preserves choices when noninteractive or canceled before setup', async () => {
     createLatDir();
@@ -738,6 +786,7 @@ describe('lat init embedding setup', () => {
     '.codex/hooks.json',
     '.pi/extensions/lat.ts',
     '.opencode/plugins/lat.ts',
+    '.omp/extensions/lat.ts',
     '.agents/skills/lat-md/SKILL.md',
     'lat.md/config.local.yaml',
     'lat.md/.cache/experiments.json',
@@ -754,6 +803,7 @@ describe('lat init embedding setup', () => {
       'copilot',
       'pi',
       'opencode',
+      'omp',
     ]);
     selectMenu.mockResolvedValue('global');
     const outside = mkdtempSync(join(tmpdir(), 'lat-init-victim-'));
@@ -784,6 +834,7 @@ describe('lat init embedding setup', () => {
     '.vscode',
     '.pi',
     '.opencode',
+    '.omp',
     '.github',
     '.agents',
   ])('rejects external directory symlinks at %s', async (path) => {
@@ -796,6 +847,7 @@ describe('lat init embedding setup', () => {
       'copilot',
       'pi',
       'opencode',
+      'omp',
     ]);
     selectMenu.mockResolvedValue('global');
     const outside = mkdtempSync(join(tmpdir(), 'lat-init-victim-'));

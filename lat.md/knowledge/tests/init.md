@@ -93,6 +93,18 @@ Claude-only setup creates shared instructions and Claude hooks and skills withou
 
 Initialization adds `.lat-build` to a Git project's root `.gitignore` while leaving platform-specific output to project configuration.
 
+## Agent setup
+
+Each selected agent gets its own extension/plugin, skill, and ignore entry during initialization.
+
+### OMP support
+
+Selecting OMP installs the OMP extension and lat-md skill, adding `.omp` to `.gitignore`.
+
+### OMP stable template
+
+OMP ships only a stable extension, so opting into the commit-hooks experiment does not swap in an experimental template and `lat init` keeps installing the stable extension.
+
 ## Generated tools preserve literal arguments
 
 Pi and OpenCode callbacks pass quotes, newlines, shell substitutions, and spaces as literal CLI arguments without executing them. Command descriptors retain launcher flags and support each installation style.

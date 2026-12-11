@@ -10,6 +10,7 @@ tests/cases/**/.cache/
 .claude
 .pi
 .opencode
+.omp
 .agents
 .codex
 .cursor/hooks.json

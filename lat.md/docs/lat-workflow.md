@@ -15,7 +15,7 @@ The integration combines instructions, tools, and lifecycle hooks according to w
 - **Tool access:** CLI commands, Model Context Protocol (MCP) tools, or native agent tools let the agent search, read, and validate the graph.
 - **Lifecycle hooks:** Supported integrations reinforce the workflow at task boundaries. Prompt hooks can supply relevant knowledge from an existing search index; end-of-task hooks run validation and flag changes that may need documentation updates.
 
-The exact hooks vary. Claude Code and Codex receive prompt-time context and completion checks; Cursor uses rules for initial guidance and a stop hook for completion checks. Pi and OpenCode integrate through an extension or plugin. Copilot uses instructions and MCP tools.
+The exact hooks vary. Claude Code and Codex receive prompt-time context and completion checks; Cursor uses rules for initial guidance and a stop hook for completion checks. Pi, OpenCode, and OMP integrate through an extension or plugin. Copilot uses instructions and MCP tools.
 
 Follow the activation instructions printed by `lat init` so the installed integration can run. You can rerun setup to refresh it after upgrading Lat. See [[cli#init|agent setup details]] for the configuration installed for each agent.
 

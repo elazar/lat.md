@@ -173,11 +173,12 @@ Supported targets:
 - `claude.md` — alias for `agents.md`
 - `cursor-rules.md` — generate Cursor rules for `.cursor/rules/lat.md`
 - `pi-extension.ts` — generate the Pi extension template (tools + lifecycle hooks)
+- `omp-extension.ts` — generate the OMP extension template (tools + lifecycle hooks, six tools including `lat_expand`)
 - `skill.md` — generate the Agent Skills spec `SKILL.md` for the `lat-md` skill (authoring guide for `lat.md/` files)
 
 Output is written to stdout so it can be redirected: `lat gen agents.md > AGENTS.md`.
 
-Generation follows the current or `--dir` project's saved [[cli#init#Experiments|experiment choices]]. Stable templates retain end-of-task validation; templates in [[templates/experimental]] describe commit-time validation. Opted-in projects [[cli#init#Experiments#Projects without Git|without Git]] keep the stable instructions, while their Pi and OpenCode templates take a workflow value that init injects.
+Generation follows the current or `--dir` project's saved [[cli#init#Experiments|experiment choices]]. Stable templates retain end-of-task validation; templates in [[templates/experimental]] describe commit-time validation. Opted-in projects [[cli#init#Experiments#Projects without Git|without Git]] keep the stable instructions, while their Pi, OpenCode, and OMP templates take a workflow value that init injects.
 
 Implementation: [[src/cli/gen.ts]]
 
@@ -196,7 +197,7 @@ Steps:
 5. **AGENTS.md** — created whenever any agent is selected, including Claude Code. Shared instruction file. Uses marker-based append mode (see below).
 6. **Per-agent setup** — configures each selected agent (see subsections below). Each step prints a brief explanation of _why_ it's needed (e.g. how hooks reinforce project instructions, why MCP is registered alongside CLI access).
 7. **Version stamp + file hashes** — writes `INIT_VERSION` and SHA-256 hashes of all template-generated files to `lat.md/.cache/lat_init.json`. The version is also stamped when no agents are selected, because embedding setup has completed and must not be treated as fresh on the next run. On re-run, compares current file content against stored hashes: unmodified files are silently updated to the latest template; user-modified files trigger a Y/n prompt offering to overwrite with the latest template, declining suggests [[cli#gen]].
-8. **Next steps** — after all setup completes, prints agent-specific guidance for having the agent document the codebase. For Claude Code, shows a runnable `claude "..."` command. For IDE agents (Cursor, Copilot, Pi, OpenCode, Codex), shows the prompt to paste into agent chat. Both suggest running `lat check` when done.
+8. **Next steps** — after all setup completes, prints agent-specific guidance for having the agent document the codebase. For Claude Code, shows a runnable `claude "..."` command. For IDE agents (Cursor, Copilot, Pi, OpenCode, OMP, Codex), shows the prompt to paste into agent chat. Both suggest running `lat check` when done.
 
 Initialization also adds `.lat-build` to the project-level `.gitignore`, keeping Lat's default static and Node-server outputs out of version control. Platform-specific output remains the project's responsibility.
 
@@ -264,7 +265,7 @@ A content hash identifies unmodified Lat launchers for idempotent refresh. Upgra
 
 [[src/cli/git-hook-install.ts#installGitHook]] uses native filesystem resolution for the common Git directory so case differences, symlink aliases, and Windows short names do not make worktrees disagree about the configured launcher path.
 
-Init removes legacy Lat stop handlers from existing Claude, Codex, and Cursor settings, even for agents not selected again. Existing Pi/OpenCode plugins are refreshed through the normal generated-file ownership and overwrite rules; user-modified plugins remain subject to those rules. Generated instructions move validation from every response to commit time. The stable initialization version is unchanged, so existing projects are not prompted to migrate to an experiment.
+Init removes legacy Lat stop handlers from existing Claude, Codex, and Cursor settings, even for agents not selected again. Existing Pi, OpenCode, and OMP plugins are refreshed through the normal generated-file ownership and overwrite rules; user-modified plugins remain subject to those rules. Generated instructions move validation from every response to commit time. The stable initialization version is unchanged, so existing projects are not prompted to migrate to an experiment.
 
 Disabling the experiment restores installed completion integrations, including previously configured agents not selected again. The shared Git launcher remains installed and skips projects without a saved opt-in, preserving enabled projects in other worktrees.
 
@@ -310,6 +311,15 @@ Sets up an OpenCode plugin that registers lat tools as native OpenCode tools and
 - `.opencode/plugins/lat.ts` — TypeScript plugin generated from `templates/opencode-plugin.ts` with the lat invocation command injected. Uses `@opencode-ai/plugin` to register six tools (`lat_search`, `lat_section`, `lat_locate`, `lat_check`, `lat_expand`, `lat_refs`) that invoke the CLI without a shell, preserving queries as literal arguments. Query tools share Pi's asynchronous execution, timeouts, and error reporting. Hooks into `session.idle` (runs `lat check` + diff analysis, logs a warning via `client.app.log` if something needs fixing).
 - `.agents/skills/lat-md/SKILL.md` — skill spec for authoring `lat.md/` files, placed in the cross-agent standard skills directory
 - `.opencode` directory added to `.gitignore` (plugin contains local absolute paths)
+
+### OMP
+
+Sets up an OMP extension that registers lat tools as native OMP tools and hooks into the session lifecycle.
+
+- `AGENTS.md` — shared instruction file (created in the shared step)
+- `.omp/extensions/lat.ts` — TypeScript extension generated from `templates/omp-extension.ts` with the lat invocation command injected. Uses `@oh-my-pi/pi-coding-agent` to register six tools (`lat_search`, `lat_section`, `lat_locate`, `lat_check`, `lat_expand`, `lat_refs`) that invoke the CLI without a shell, preserving queries as literal arguments. Hooks into `before_agent_start` (injects a visible search reminder) and `agent_end` (runs `lat check` + diff analysis, sends a visible follow-up message if something needs fixing).
+- `.omp/skills/lat-md/SKILL.md` — skill spec for authoring `lat.md/` files, placed in OMP's project skills directory. OMP discovers it automatically from `.omp/skills/`.
+- `.omp` directory added to `.gitignore` (extension and skills contain local paths)
 
 ### Codex
 

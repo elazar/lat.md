@@ -17,6 +17,7 @@ import { findTemplatesDir } from './templates.js';
 import {
   readAgentsTemplate,
   readCursorRulesTemplate,
+  readOmpExtensionTemplate,
   readPiExtensionTemplate,
   readOpenCodePluginTemplate,
   readSkillTemplate,
@@ -957,6 +958,76 @@ async function setupPi(
   // Ensure .pi is gitignored (extension contains local absolute paths)
   ensureGitignored(root, '.pi');
 }
+async function setupOmp(
+  root: string,
+  latDir: string,
+  hashes: Record<string, string>,
+  ask: (message: string) => Promise<boolean>,
+  style: LatCommandStyle,
+  workflow: Workflow,
+): Promise<void> {
+  // .omp/extensions/lat.ts — extension that registers lat tools and hooks
+  console.log('');
+  console.log(
+    styleText(
+      'dim',
+      '  The OMP extension registers lat tools and hooks into the agent lifecycle',
+    ),
+  );
+  console.log(
+    styleText(
+      'dim',
+      usesStopHooks(workflow)
+        ? '  to inject search context and validate lat.md/ before finishing.'
+        : workflow === 'commit'
+          ? '  to inject search context. Validation runs at commit time.'
+          : '  to inject search context. Validation is not enforced.',
+    ),
+  );
+
+  const template = fillPluginTemplate(
+    readOmpExtensionTemplate(root),
+    style,
+    workflow,
+  );
+
+  const hash = await writeTemplateFile(
+    root,
+    latDir,
+    '.omp/extensions/lat.ts',
+    template,
+    'omp-extension.ts',
+    'Extension (.omp/extensions/lat.ts)',
+    '  ',
+    ask,
+  );
+  if (hash) hashes['.omp/extensions/lat.ts'] = hash;
+
+  // .omp/skills/lat-md/SKILL.md — skill for authoring lat.md files
+  console.log('');
+  console.log(
+    styleText(
+      'dim',
+      '  The lat-md skill teaches the agent how to write and maintain lat.md/ files.',
+    ),
+  );
+
+  const skillTemplate = readSkillTemplate();
+  const skillHash = await writeTemplateFile(
+    root,
+    latDir,
+    '.omp/skills/lat-md/SKILL.md',
+    skillTemplate,
+    'skill.md',
+    'Skill (.omp/skills/lat-md/SKILL.md)',
+    '  ',
+    ask,
+  );
+  if (skillHash) hashes['.omp/skills/lat-md/SKILL.md'] = skillHash;
+
+  // Ensure .omp is gitignored (extension contains local absolute paths)
+  ensureGitignored(root, '.omp');
+}
 
 async function setupOpenCode(
   root: string,
@@ -1307,6 +1378,7 @@ function printNextSteps(selectedAgents: string[]): void {
     copilot: 'VS Code Copilot',
     pi: 'Pi',
     opencode: 'OpenCode',
+    omp: 'OMP',
     codex: 'Codex',
   };
 
@@ -1509,6 +1581,7 @@ export async function initCmd(
       { label: 'Cursor', value: 'cursor' },
       { label: 'VS Code Copilot', value: 'copilot' },
       { label: 'OpenCode', value: 'opencode' },
+      { label: 'OMP', value: 'omp' },
       { label: 'Codex', value: 'codex' },
     ];
 
@@ -1523,6 +1596,7 @@ export async function initCmd(
     const useCursor = selectedAgents.includes('cursor');
     const useCopilot = selectedAgents.includes('copilot');
     const useOpenCode = selectedAgents.includes('opencode');
+    const useOmp = selectedAgents.includes('omp');
     const useCodex = selectedAgents.includes('codex');
 
     const anySelected = selectedAgents.length > 0;
@@ -1532,6 +1606,7 @@ export async function initCmd(
       useCursor ||
       useCopilot ||
       useOpenCode ||
+      useOmp ||
       useCodex;
 
     // Step 4: How should agents run lat?
@@ -1663,6 +1738,12 @@ export async function initCmd(
           readOpenCodePluginTemplate,
           'opencode-plugin.ts',
         ],
+        [
+          useOmp,
+          '.omp/extensions/lat.ts',
+          readOmpExtensionTemplate,
+          'omp-extension.ts',
+        ],
       ] as const) {
         projectWritePath(root, join(root, path));
         if (selected || !existsSync(join(root, path))) continue;
@@ -1753,6 +1834,12 @@ export async function initCmd(
         commandStyle,
         workflow,
       );
+    }
+
+    if (useOmp) {
+      console.log('');
+      console.log(styleText('bold', 'Setting up OMP...'));
+      await setupOmp(root, latDir, fileHashes, ask, commandStyle, workflow);
     }
 
     if (useCodex) {

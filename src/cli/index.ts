@@ -261,11 +261,11 @@ program
 program
   .command('gen')
   .description(
-    'Generate a file to stdout (agents.md, claude.md, cursor-rules.md)',
+    'Generate a file to stdout (agents.md, claude.md, cursor-rules.md, pi-extension.ts, opencode-plugin.ts, omp-extension.ts, skill.md)',
   )
   .argument(
     '<target>',
-    'file to generate: agents.md, claude.md, cursor-rules.md',
+    'file to generate: agents.md, claude.md, cursor-rules.md, pi-extension.ts, opencode-plugin.ts, omp-extension.ts, skill.md',
   )
   .action(async (target: string) => {
     const { genCmd } = await import('./gen.js');

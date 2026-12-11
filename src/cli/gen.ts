@@ -40,6 +40,14 @@ export function readOpenCodePluginTemplate(root?: string | null): string {
     isExperimentEnabled('commit-hooks', root),
   );
 }
+/**
+ * OMP is stable-only: no experimental commit-hooks variant exists; the reader
+ * does not gate on commit-hooks, and reading the experimental template would
+ * throw ENOENT and crash `lat init`.
+ */
+export function readOmpExtensionTemplate(root?: string | null): string {
+  return readTemplate('omp-extension.ts', false);
+}
 
 export function readSkillTemplate(): string {
   return readFileSync(join(findTemplatesDir(), 'skill', 'SKILL.md'), 'utf-8');
@@ -62,12 +70,15 @@ export async function genCmd(target: string, from?: string): Promise<void> {
     case 'opencode-plugin.ts':
       process.stdout.write(readOpenCodePluginTemplate(root));
       break;
+    case 'omp-extension.ts':
+      process.stdout.write(readOmpExtensionTemplate(root));
+      break;
     case 'skill.md':
       process.stdout.write(readSkillTemplate());
       break;
     default:
       console.error(
-        `Unknown target: ${target}. Supported: agents.md, claude.md, cursor-rules.md, pi-extension.ts, opencode-plugin.ts, skill.md`,
+        `Unknown target: ${target}. Supported: agents.md, claude.md, cursor-rules.md, pi-extension.ts, opencode-plugin.ts, omp-extension.ts, skill.md`,
       );
       process.exit(1);
   }
